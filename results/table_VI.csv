@@ -1,0 +1,11 @@
+target,feature,retention_percent
+lf_misoperation,feeder_pv_kw,100
+lf_misoperation,distance_ft,75
+lf_misoperation,rating_a,100
+lf_misoperation,load_kva,25
+lf_misoperation,local_pv_kw,100
+sc_misoperation,distance_ft,100
+sc_misoperation,upstream_ft,92
+sc_misoperation,rating_a,92
+sc_misoperation,ground,67
+sc_misoperation,conductors,100

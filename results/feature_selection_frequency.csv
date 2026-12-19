@@ -1,0 +1,13 @@
+value,current_a,angle_deg,direction,lf_misoperation,fault_current_a,sc_misoperation
+load_kva,100,100,100,25,100,0
+local_pv_kw,75,83,100,100,100,0
+feeder_pv_kw,100,100,100,100,0,0
+pv_code,17,8,50,8,0,17
+rating_a,8,92,75,100,58,92
+distance_ft,33,25,25,75,75,100
+upstream_ft,58,0,0,0,0,92
+zone_length,100,83,17,33,67,8
+conductors,0,0,0,0,100,100
+ground,0,0,0,0,0,67
+fuse_x,8,0,0,8,0,8
+fuse_y,0,8,33,50,0,17
