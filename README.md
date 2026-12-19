@@ -2,7 +2,11 @@
 
 Companion analysis for **Interpretable Data-Driven Analysis of PV-Induced Misoperations in Distribution Feeders** by Khalid Al-Assaf, Karen Butler-Purry, and Joshua Peeples. This snapshot corresponds to manuscript v6.13.
 
-Repeat the XGBoost analysis using two processed datasets from CYME simulations of the synthetic SMART-DS feeder. The script runs on a CPU. It reads the compressed CSV files directly.
+Repeat the XGBoost analysis using two processed datasets from CYME simulations of the synthetic SMART-DS feeder. The script runs on a CPU. All datasets are plain CSV files.
+
+* [Data dictionary](data/Data_Dictionary.csv) defines the fields, units and category codes.
+* [Trained models](models/README.md) includes loading instructions for 72 reduced models, two assessment classifiers and two full-data classifiers. These are verified refits from the recorded configurations. The original fitted files were unavailable.
+* [Reference results](results/) include [model performance](results/model_performance.csv), [feature selection frequencies](results/feature_selection_frequency.csv) and [SHAP dependence plots](results/SHAP_dependence_plots.png).
 
 ## Run
 
@@ -21,7 +25,7 @@ For a shorter check, use `python reproduce.py --quick`. It skips the 72 reduced-
 
 ## Check the outputs
 
-Generated files go in `results/`. Repeating a command replaces the corresponding outputs. The quick check leaves any existing Table V outputs untouched.
+New outputs go in `generated/`, including fitted models in `generated/models/`. The reference files in `results/` and `models/` stay unchanged. The three linked results above correspond to `table_V.csv`, `figure_6_percent.csv` and `figure_7.png`, respectively. Repeating a command replaces the corresponding outputs. The quick check leaves any existing Table V outputs untouched.
 
 | Paper result | Generated file | What to look for |
 |---|---|---|
@@ -29,7 +33,7 @@ Generated files go in `results/`. Repeating a command replaces the corresponding
 | Fig. 6 | `figure_6_percent.csv` | Retention percentages for all six outputs |
 | Table VI | `table_VI.csv` | Selected inputs and frequencies, in model input order |
 | Section III-D | `final_metrics.csv` | One assessment per selected input set, with confusion counts |
-| Fig. 7 | `figure_7.png`, `*_shap.csv.gz` | Four dependence plots and per-observation contributions in log-odds |
+| Fig. 7 | `figure_7.png`, `*_shap.csv` | Four dependence plots and per-observation contributions in log-odds |
 
 | Misoperation | Table V mean test F1 | Selected inputs, mean CV F1 | Selected inputs, test F1 | Test positives detected |
 |---|---:|---:|---:|---:|

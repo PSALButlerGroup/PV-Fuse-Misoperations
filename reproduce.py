@@ -11,7 +11,8 @@ from sklearn.model_selection import KFold, train_test_split
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
-OUT = ROOT / "results"
+OUT = ROOT / "generated"
+MODELS = OUT / "models"
 REG = {"current_a", "angle_deg", "fault_current_a"}
 FINAL = {
     "lf_misoperation": ["feeder_pv_kw", "distance_ft", "rating_a", "load_kva", "local_pv_kw"],
@@ -27,8 +28,8 @@ def load_inputs():
         digest, name = line.split()
         if hashlib.sha256((DATA / name).read_bytes()).hexdigest() != digest:
             raise ValueError(f"Input changed: {name}")
-    lf = pd.read_csv(DATA / "load_flow.csv.gz")
-    sc = pd.read_csv(DATA / "short_circuit.csv.gz")
+    lf = pd.read_csv(DATA / "load_flow.csv")
+    sc = pd.read_csv(DATA / "short_circuit.csv")
     runs = pd.read_csv(DATA / "runs.csv")
     if (len(lf), lf.lf_misoperation.sum(), len(sc), sc.sc_misoperation.sum()) != (314,28,37535,2265):
         raise ValueError("Unexpected observation counts")
@@ -44,7 +45,19 @@ def model(target, seed):
                      tree_method="hist", random_state=seed, n_jobs=2)
 
 
-def evaluate(data, target, features, seed, fraction, split_seed, fold_seed, final=False):
+def export_model(fit, name, sample, target):
+    """Save a portable estimator and verify its feature order and raw predictions."""
+    path = MODELS / (name + ".json")
+    fit.save_model(path)
+    loaded = model(target, 0)
+    loaded.load_model(path)
+    if loaded.get_booster().feature_names != list(sample.columns):
+        raise ValueError("Feature order changed for " + name)
+    np.testing.assert_array_equal(fit.predict(sample, output_margin=True),
+                                  loaded.predict(sample, output_margin=True))
+
+
+def evaluate(data, target, features, seed, fraction, split_seed, fold_seed, final=False, run_id=None):
     # Match the original preprocessing and row order for historical replication.
     x, y = data[features], data[target]
     x = x.fillna(x.mean())
@@ -56,6 +69,8 @@ def evaluate(data, target, features, seed, fraction, split_seed, fold_seed, fina
         fit = model(target, seed).fit(x.iloc[train[a]], y.iloc[train[a]])
         cv.append(metric(y.iloc[train[b]], fit.predict(x.iloc[train[b]])))
     fit = model(target, seed).fit(x.iloc[train], y.iloc[train])
+    name = f"assessment_{target}" if final else f"run_{run_id:02d}_{target}"
+    export_model(fit, name, x.iloc[test], target)
     pred = fit.predict(x.iloc[test])
     row = dict(target=target, n_test=len(test))
     if target in REG:
@@ -74,7 +89,7 @@ def repeat(data, runs):
         t = row["target"]
         scores.append(dict(id=row["id"], **evaluate(
             data[t], t, [row[f] for f in FIELDS], row["model_seed"], row["test_size"],
-            row["split_seed"], row["fold_seed"])))
+            row["split_seed"], row["fold_seed"], run_id=row["id"])))
         if len(scores) % 6 == 0:
             print(f"Reduced models: {len(scores)}/72", flush=True)
     scores = pd.DataFrame(scores)
@@ -100,7 +115,9 @@ def final_models(data):
         records.append(row)
         print(target, "CV F1 %.3f, test F1 %.3f" % (row["cv_f1"], row["test_f1"]), flush=True)
         x = d[features].fillna(d[features].mean())
-        booster = model(target, 7170).fit(x, d[target]).get_booster()
+        fitted = model(target, 7170).fit(x, d[target])
+        export_model(fitted, "final_" + target, x, target)
+        booster = fitted.get_booster()
         matrix = xgb.DMatrix(x)
         phi = booster.predict(matrix, pred_contribs=True)
         score = booster.predict(matrix, output_margin=True)
@@ -108,7 +125,7 @@ def final_models(data):
         contributions = pd.DataFrame(phi, columns=["phi_" + k for k in features] + ["reference"])
         contributions["score"] = score
         contributions["probability"] = booster.predict(matrix)
-        contributions.to_csv(OUT / f"{target}_shap.csv.gz", index_label="row")
+        contributions.to_csv(OUT / f"{target}_shap.csv", index_label="row")
         title = ["Reverse non-fault-current", "Reverse fault-current"][i]
         for j, (feature, label) in enumerate([("rating_a", "Fuse rating (A)"),
                                                 ("distance_ft", "Distance from the substation (ft)")]):
@@ -144,7 +161,7 @@ def retention(runs):
 
 def audit_selection(runs):
     """Replay historical drops, including the recorded choice in a tie."""
-    gains = pd.read_csv(DATA / "gains.csv.gz")
+    gains = pd.read_csv(DATA / "gains.csv")
     if len(gains) != 480 or len(runs) != 72 or runs.id.nunique() != 72:
         raise ValueError("Incomplete run history")
     for run in runs.to_dict("records"):
@@ -182,7 +199,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true", help="Skip 72 reduced-model runs")
     args = parser.parse_args()
-    OUT.mkdir(exist_ok=True)
+    MODELS.mkdir(parents=True, exist_ok=True)
     data, runs = load_inputs()
     audit_selection(runs)
     pct = retention(runs)
