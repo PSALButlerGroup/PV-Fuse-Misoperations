@@ -4,10 +4,12 @@ These are processed simulation records for synthetic feeder P1UDT18962. The CSVs
 
 | File | Unit | Rows | Misoperations |
 |---|---|---:|---:|
-| `load_flow.csv.gz` | Fuse at an operating point | 314 | 28 |
-| `short_circuit.csv.gz` | Fuse at an operating point for a specified fault type and node | 37,535 | 2,265 |
+| `load_flow.csv` | Fuse at an operating point | 314 | 28 |
+| `short_circuit.csv` | Fuse at an operating point for a specified fault type and node | 37,535 | 2,265 |
 
 ## Identifiers and variables
+
+See the [data dictionary](Data_Dictionary.csv) for a field-by-field description of all four input files.
 
 The first two columns, `fuse` and `case`, identify the device and simulation case. The fault dataset also includes `node` and `fault_type` (LG, LL, LLG, LLL). These four labels are for tracing observations. The models use only numeric predictors.
 
@@ -30,8 +32,8 @@ The load-flow models start with 10 candidate predictors. The short-circuit model
 
 ## Replication records
 
-* `runs.csv` contains 72 configurations. The ID links each run to `gains.csv.gz`. The target, model seed, test fraction, split seed, fold seed and five retained inputs in their original training order (`f1` through `f5`) define the fit. Each output has four 90/10 runs varying model seed, four 90/10 runs varying partition seed and four 80/20 runs varying model seed.
-* `gains.csv.gz` contains normalized feature gains before each removal. Blank cells indicate absent predictors. A zero is an active predictor with zero recorded importance. Starting from each saved five-input set, the history was traced back through compatible archived stages to exclude duplicate runs. The audit checks every transition and accepts the recorded choice among tied minima.
+* `runs.csv` contains 72 configurations. The ID links each run to `gains.csv`. The target, model seed, test fraction, split seed, fold seed and five retained inputs in their original training order (`f1` through `f5`) define the fit. Each output has four 90/10 runs varying model seed, four 90/10 runs varying partition seed and four 80/20 runs varying model seed.
+* `gains.csv` contains normalized feature gains before each removal. Blank cells indicate absent predictors. A zero is an active predictor with zero recorded importance. Starting from each saved five-input set, the history was traced back through compatible archived stages to exclude duplicate runs. The audit checks every transition and accepts the recorded choice among tied minima.
 * `SHA256SUMS` covers the four data files. The script validates it automatically.
 
 ## Final classifiers and interpretation

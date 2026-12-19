@@ -1,0 +1,67 @@
+file,field,role,unit_or_encoding,description
+load_flow.csv,fuse,identifier,label,Fuse identifier
+load_flow.csv,case,identifier,label,Simulation operating point
+load_flow.csv,feeder_pv_kw,predictor,kW,Total active feeder PV generation at RECLOSER1
+load_flow.csv,pv_code,predictor,code,"PV scenario encoding, low 0.15, medium 0.67, high 1.365"
+load_flow.csv,distance_ft,predictor,ft,Feeder-path distance from substation to fuse
+load_flow.csv,upstream_ft,predictor,ft,Distance to upstream protective device. Missing values use the dataset mean for replication
+load_flow.csv,rating_a,predictor,A,Fuse current rating
+load_flow.csv,load_kva,predictor,kVA,Downstream total load
+load_flow.csv,local_pv_kw,predictor,kW,Downstream active PV generation
+load_flow.csv,zone_length,predictor,source length units,Maximum feeder-path distance from fuse within protection zone
+load_flow.csv,fuse_x,predictor,source coordinates,Fuse X coordinate
+load_flow.csv,fuse_y,predictor,source coordinates,Fuse Y coordinate
+load_flow.csv,current_a,target,A,Non-fault current magnitude
+load_flow.csv,angle_deg,target,degrees,Non-fault current angle
+load_flow.csv,lf_misoperation,target,binary,"Reverse non-fault-current misoperation, 1 occurred, 0 otherwise"
+load_flow.csv,direction,target,binary,"Non-fault current direction, 0 reverse, 1 forward"
+short_circuit.csv,fuse,identifier,label,Fuse identifier
+short_circuit.csv,case,identifier,label,Simulation operating point
+short_circuit.csv,node,identifier,label,Faulted node identifier
+short_circuit.csv,fault_type,identifier,code,"LG single line to ground, LL line to line, LLG double line to ground, LLL three phase"
+short_circuit.csv,feeder_pv_kw,predictor,kW,Total active feeder PV generation at RECLOSER1
+short_circuit.csv,pv_code,predictor,code,"PV scenario encoding, low 0.15, medium 0.67, high 1.365"
+short_circuit.csv,distance_ft,predictor,ft,Feeder-path distance from substation to fuse
+short_circuit.csv,upstream_ft,predictor,ft,Distance to upstream protective device. Missing values use the dataset mean for replication
+short_circuit.csv,rating_a,predictor,A,Fuse current rating
+short_circuit.csv,load_kva,predictor,kVA,Downstream total load
+short_circuit.csv,local_pv_kw,predictor,kW,Downstream active PV generation
+short_circuit.csv,zone_length,predictor,source length units,Maximum feeder-path distance from fuse within protection zone
+short_circuit.csv,fuse_x,predictor,source coordinates,Fuse X coordinate
+short_circuit.csv,fuse_y,predictor,source coordinates,Fuse Y coordinate
+short_circuit.csv,node_distance_ft,predictor,ft,Feeder-path distance from substation to faulted node
+short_circuit.csv,node_x,predictor,source coordinates,Faulted node X coordinate
+short_circuit.csv,node_y,predictor,source coordinates,Faulted node Y coordinate
+short_circuit.csv,ground,predictor,binary,"Ground involved 1, otherwise 0"
+short_circuit.csv,conductors,predictor,count,Number of faulted phase conductors
+short_circuit.csv,fault_current_a,target,A,Reverse fault-current magnitude
+short_circuit.csv,sc_misoperation,target,binary,"Reverse fault-current misoperation, 1 occurred, 0 otherwise"
+runs.csv,id,identifier,integer,Run number linking gains and configurations
+runs.csv,target,configuration,field name,Output predicted in this run
+runs.csv,model_seed,configuration,integer,XGBoost random seed
+runs.csv,test_size,configuration,fraction,Proportion held out for testing
+runs.csv,split_seed,configuration,integer,Seed for training and test partition
+runs.csv,fold_seed,configuration,integer,Seed for shuffled four-fold cross-validation
+runs.csv,f1,configuration,field name,Retained input in position 1 of the fitted model
+runs.csv,f2,configuration,field name,Retained input in position 2 of the fitted model
+runs.csv,f3,configuration,field name,Retained input in position 3 of the fitted model
+runs.csv,f4,configuration,field name,Retained input in position 4 of the fitted model
+runs.csv,f5,configuration,field name,Retained input in position 5 of the fitted model
+gains.csv,id,identifier,integer,Run number linking gains and configurations
+gains.csv,remaining,history,count,Number of active predictors before removal
+gains.csv,removed,history,field name,Predictor removed at this stage
+gains.csv,feeder_pv_kw,history,normalized gain,"Gain for feeder_pv_kw before removal. Blank means absent, zero means active with zero gain"
+gains.csv,pv_code,history,normalized gain,"Gain for pv_code before removal. Blank means absent, zero means active with zero gain"
+gains.csv,distance_ft,history,normalized gain,"Gain for distance_ft before removal. Blank means absent, zero means active with zero gain"
+gains.csv,upstream_ft,history,normalized gain,"Gain for upstream_ft before removal. Blank means absent, zero means active with zero gain"
+gains.csv,rating_a,history,normalized gain,"Gain for rating_a before removal. Blank means absent, zero means active with zero gain"
+gains.csv,load_kva,history,normalized gain,"Gain for load_kva before removal. Blank means absent, zero means active with zero gain"
+gains.csv,local_pv_kw,history,normalized gain,"Gain for local_pv_kw before removal. Blank means absent, zero means active with zero gain"
+gains.csv,zone_length,history,normalized gain,"Gain for zone_length before removal. Blank means absent, zero means active with zero gain"
+gains.csv,fuse_x,history,normalized gain,"Gain for fuse_x before removal. Blank means absent, zero means active with zero gain"
+gains.csv,fuse_y,history,normalized gain,"Gain for fuse_y before removal. Blank means absent, zero means active with zero gain"
+gains.csv,node_distance_ft,history,normalized gain,"Gain for node_distance_ft before removal. Blank means absent, zero means active with zero gain"
+gains.csv,node_x,history,normalized gain,"Gain for node_x before removal. Blank means absent, zero means active with zero gain"
+gains.csv,node_y,history,normalized gain,"Gain for node_y before removal. Blank means absent, zero means active with zero gain"
+gains.csv,ground,history,normalized gain,"Gain for ground before removal. Blank means absent, zero means active with zero gain"
+gains.csv,conductors,history,normalized gain,"Gain for conductors before removal. Blank means absent, zero means active with zero gain"
