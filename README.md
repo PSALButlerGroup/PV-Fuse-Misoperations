@@ -1,12 +1,12 @@
 # PV-induced fuse misoperations on feeder P1UDT18962
 
-Companion analysis for **Interpretable Data-Driven Analysis of PV-Induced Misoperations in Distribution Feeders** by Khalid Al-Assaf, Karen Butler-Purry, and Joshua Peeples. This snapshot corresponds to manuscript v6.13.
+Companion analysis for **Interpretable Data-Driven Analysis of PV-Induced Misoperations in Distribution Feeders** by Khalid Al-Assaf, Karen Butler-Purry, and Joshua Peeples. This review branch reruns the analysis with all 16 operating cases and all four fault types. The [earlier snapshot](https://github.com/PSALButlerGroup/PV-Fuse-Misoperations/tree/bb2c94078c2cff4db3e44f6fa4ffcb68ccfa8358) reproduces the original manuscript results. Tables and figures here use the manuscript numbering for comparison.
 
 Photovoltaic (PV) generation can reverse current through a fuse and cause it to interrupt service even when the circuit it protects has no fault. This study examines two conditions on the synthetic SMART-DS feeder P1UDT18962 — reverse non-fault current and reverse fault current. It uses XGBoost to predict current characteristics and fuse misoperations, then uses SHapley Additive exPlanations (SHAP) to examine how individual inputs contribute to each predicted misoperation score.
 
 ## Where to start
 
-* **Review the paper’s results** in the [performance table](results/model_performance.csv), [feature-selection frequencies](results/feature_selection_frequency.csv) and [SHAP dependence plots](results/SHAP_dependence_plots.png). These files open without running Python.
+* **Review the corrected results** in the [performance table](results/model_performance.csv), [feature-selection frequencies](results/feature_selection_frequency.csv) and [SHAP dependence plots](results/SHAP_dependence_plots.png). These files open without running Python.
 * **Inspect a prediction** with the [model index](models/index.csv) and the [worked example](#inspect-one-prediction) below. Each JSON file can be loaded separately.
 * **Repeat the analysis** with [reproduce.py](reproduce.py) using the [setup instructions](#run-the-analysis). The script runs on a CPU using processed CYME simulation records. No CYME installation is required.
 
@@ -14,16 +14,16 @@ Photovoltaic (PV) generation can reverse current through a fuse and cause it to 
 
 | Input file | One row represents | Rows | Misoperations | Model outputs |
 |---|---|---:|---:|---|
-| [Load flow](data/load_flow.csv) | One fuse at an operating point | 314 | 28 | Non-fault current magnitude, angle, direction and reverse non-fault-current misoperation |
-| [Short circuit](data/short_circuit.csv) | One fuse at an operating point for a specified fault type and node | 37,535 | 2,265 | Reverse fault-current magnitude and reverse fault-current misoperation |
+| [Load flow](data/load_flow.csv) | One fuse at an operating point | 388 | 28 | Non-fault current magnitude, angle, direction and reverse non-fault-current misoperation |
+| [Short circuit](data/short_circuit.csv) | One fuse at an operating point for a specified fault type and node | 48,207 | 2,855 | Reverse fault-current magnitude and reverse fault-current misoperation |
 
 The load-flow analysis starts with 10 candidate inputs describing feeder PV generation, the PV scenario, the fuse and its protection zone. The short-circuit analysis adds five inputs describing the faulted node, ground involvement and number of faulted conductors. The [data dictionary](data/Data_Dictionary.csv) gives each field’s definition, units and codes. The identifiers `fuse`, `case`, `node` and `fault_type` allow readers to trace simulation records.
 
-Use the plain CSV files. The script ignores the older `.gz` copies. Preserve row order because the splits and SHAP row numbers depend on it. To reproduce the historical analysis, the script fills missing upstream distances with the corresponding dataset mean before splitting. For a new evaluation, estimate that mean from the training partition only.
+Use the plain CSV files. Preserve row order because the splits and SHAP row numbers depend on it. To retain the original preprocessing, the script fills missing upstream distances with the corresponding dataset mean before splitting. For a new evaluation, estimate that mean from the training partition only.
 
 ## Which model should I use?
 
-The [models directory](models/) contains 76 XGBoost models refitted from the recorded settings. The original fitted files were unavailable. Each refit was saved and reloaded to verify its input order and raw predictions.
+The [models directory](models/) contains 76 XGBoost models refitted from the recorded settings. Each refit was saved and reloaded to verify its input order and raw predictions.
 
 | Model files | Count | Purpose |
 |---|---:|---|
@@ -71,7 +71,7 @@ print(data.loc[0, "fuse"], data.loc[0, "case"], round(float(probability), 4))
 assert abs(probability - shap.loc[0, "probability"]) < 1e-6
 ```
 
-The expected output is `MF - FUSE2 HIGH 0.9932`. For this observation, the fuse rating contributes about **+4.19** to the raw score in log-odds. Adding all five `phi_` contributions to the reference score gives approximately **4.99**. Applying the logistic function gives the predicted probability of **0.9932**. This example illustrates a fitted prediction. Use the assessment models for held-out performance.
+The expected output is `MF - FUSE2 HIGH 0.9923`. For this observation, the fuse rating contributes about **+4.13** to the raw score in log-odds. Adding all five `phi_` contributions to the reference score gives approximately **4.85**. Applying the logistic function gives the predicted probability of **0.9923**. This example illustrates a fitted prediction. Use the assessment models for held-out performance.
 
 See the [model loading guide](models/README.md) for the short-circuit example and missing-value handling.
 
@@ -93,8 +93,8 @@ Table V averages 12 test scores for each output. Section III-D evaluates one fix
 
 | Misoperation | Table V mean test F1 | Selected inputs, mean CV F1 | Selected inputs, test F1 | Test positives detected |
 |---|---:|---:|---:|---:|
-| Reverse non-fault current | 0.852 | 0.831 | 0.667 | 2 of 4 |
-| Reverse fault current | 0.918 | 0.908 | 0.896 | 206 of 224 |
+| Reverse non-fault current | 0.804 | 0.850 | 0.667 | 2 of 4 |
+| Reverse fault current | 0.931 | 0.910 | 0.940 | 274 of 292 |
 
 The script checks input hashes, all 480 recorded feature removals, selected retention frequencies, final scores, confusion counts and SHAP additivity. The full run checks Table V at three decimal places. On a mismatch, inspect the package versions and generated files. Tree fitting may vary across platforms.
 
@@ -103,6 +103,7 @@ The script checks input hashes, all 480 recorded feature removals, selected rete
 * The starting point is the processed simulation data. The [feeder protection repository](https://github.com/PSALButlerGroup/Feeder-P1UDT18962-ProtectionScheme) provides background on the physical model.
 * Feature elimination is replayed from saved gain histories. The script retrains the reduced models and final classifiers. It does not repeat every intermediate elimination fit, the separate scaling sensitivity study or the underlying power-system simulations.
 * The split is by observation. Test fuses also appear in training. The single assessment reuses a partition from feature selection. It does not establish independent validation on unseen fuses or feeders. SHAP describes predictions under the existing protection configuration.
-* **Coverage caveat.** The modeling files contain no identifiable February 18 case. The April 8 label ends in `0300` while Table II lists 15:00. The low-PV April 14 short-circuit subset contains only single-line-to-ground faults. The snapshot preserves the analyzed records without inferring missing cases or changing timestamps.
+* Run 19 had zero positive examples in its 39-row test set. The original split procedure was retained. The mean non-fault misoperation F1 includes the software value of zero for that run. This split cannot assess detection of positive cases.
+* The two interpretation models keep the earlier five inputs for comparison. The recalculated retention frequencies are provided in Table VI.
 
 See [Data and methods](data/README.md) for units, split settings, preprocessing and the boundaries of this replication.

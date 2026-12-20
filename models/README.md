@@ -1,6 +1,6 @@
 # Fitted XGBoost models
 
-These 76 JSON files were refitted from the processed records and recorded settings because the original fitted estimators were unavailable. The [index](index.csv) lists each model, dataset, ordered inputs, seeds, held-out fraction, upstream distance fill value where applicable and SHA-256 digest.
+These 76 JSON files were refitted from the processed records and recorded settings using all 16 operating cases. The [index](index.csv) lists each model, dataset, ordered inputs, seeds, held-out fraction, upstream distance fill value where applicable and SHA-256 digest.
 
 | Filename | Count | Use |
 |---|---:|---|

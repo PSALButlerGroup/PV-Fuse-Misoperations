@@ -31,8 +31,14 @@ def load_inputs():
     lf = pd.read_csv(DATA / "load_flow.csv")
     sc = pd.read_csv(DATA / "short_circuit.csv")
     runs = pd.read_csv(DATA / "runs.csv")
-    if (len(lf), lf.lf_misoperation.sum(), len(sc), sc.sc_misoperation.sum()) != (314,28,37535,2265):
+    if (len(lf), lf.lf_misoperation.sum(), len(sc), sc.sc_misoperation.sum()) != (388,28,48207,2855):
         raise ValueError("Unexpected observation counts")
+    if lf.duplicated(["case", "fuse"]).any() or sc.duplicated(["case","fuse","node","fault_type"]).any():
+        raise ValueError("Duplicate observations")
+    expected_cases = {p + "_Feb_18_1430" for p in ("LOW", "MID", "HIGH")} | {"LOW_Apr_08_1500"}
+    if (not expected_cases.issubset(lf.case) or len(set(lf.case)) != 16
+            or set(lf.case) != set(sc.case) or not sc.groupby("case").fault_type.nunique().eq(4).all()):
+        raise ValueError("Incomplete operating point or fault coverage")
     return {t: lf if t in lf else sc for t in TARGETS}, runs
 
 
@@ -77,7 +83,7 @@ def evaluate(data, target, features, seed, fraction, split_seed, fold_seed, fina
         row.update(test_r2=r2_score(y.iloc[test], pred), cv_r2=np.mean(cv))
     else:
         row["cv_f1" if final else "cv_accuracy"] = np.mean(cv)
-        row["test_f1"] = f1_score(y.iloc[test], pred)
+        row["test_f1"] = f1_score(y.iloc[test], pred, zero_division=0)
         if final:
             row.update(zip(["tn", "fp", "fn", "tp"], confusion_matrix(y.iloc[test], pred).ravel()))
     return row
@@ -182,17 +188,9 @@ def audit_selection(runs):
 
 def check_table(table):
     # Table V, in TARGETS order, using sample standard deviations.
-    nan = np.nan
-    expected = [
-        [.952, .021, nan, nan, nan, nan],
-        [.913, .049, nan, nan, nan, nan],
-        [nan, nan, .925, .014, .937, .032],
-        [nan, nan, .976, .006, .852, .123],
-        [.921, .006, nan, nan, nan, nan],
-        [nan, nan, .990, .001, .918, .016],
-    ]
-    np.testing.assert_allclose(table.to_numpy(), expected, equal_nan=True,
-                               err_msg="Rounded results differ from Table V")
+    expected = pd.read_csv(ROOT / "results/model_performance.csv", index_col=0).loc[TARGETS]
+    np.testing.assert_allclose(table.to_numpy(), expected.to_numpy(), equal_nan=True,
+                               err_msg="Rounded results differ from the corrected analysis")
 
 
 def main():
@@ -204,12 +202,12 @@ def main():
     audit_selection(runs)
     pct = retention(runs)
     np.testing.assert_array_equal(pct.loc[["rating_a", "distance_ft"], list(FINAL)],
-                                  [[100, 92], [75, 100]])
+                                  [[100, 83], [67, 100]])
     final = final_models(data)
     np.testing.assert_array_equal(final[["cv_f1", "test_f1"]].round(3),
-                                  [[.831, .667], [.908, .896]])
+                                  [[.850, .667], [.910, .940]])
     np.testing.assert_array_equal(final[["tn", "fp", "fn", "tp"]],
-                                  [[28, 0, 2, 2], [3500, 30, 18, 206]])
+                                  [[35, 0, 2, 2], [4512, 17, 18, 274]])
     if not args.quick:
         check_table(repeat(data, runs))
     print("Quick checks passed." if args.quick else "Full checks passed.")
